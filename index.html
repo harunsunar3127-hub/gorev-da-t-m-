@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#101827">
+<title>Günlük Görev Dağıtımı</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ padding:18px;
+ font-family:Arial,sans-serif;
+ background:#101827;
+ color:white;
+ -webkit-tap-highlight-color:transparent;
+}
+.container{max-width:850px;margin:auto}
+h1{text-align:center;color:#60a5fa}
+h2{color:#93c5fd;font-size:19px}
+.subtitle{text-align:center;color:#b8c5d8}
+.card{
+ background:#1e293b;
+ padding:17px;
+ border-radius:13px;
+ margin:15px 0;
+ border:1px solid #334155;
+}
+button{
+ width:100%;
+ padding:16px;
+ border:0;
+ border-radius:10px;
+ font-size:17px;
+ font-weight:bold;
+ cursor:pointer;
+ margin-top:10px;
+}
+.mainbtn{background:#2563eb;color:white}
+.reset{background:#475569;color:white}
+.person{
+ background:#334155;
+ border-radius:9px;
+ padding:12px;
+ margin:8px 0;
+ display:flex;
+ justify-content:space-between;
+ gap:10px;
+}
+.name{font-weight:bold;color:#fff}
+.task{color:#93c5fd;text-align:right}
+.day{text-align:center;color:#fbbf24;font-weight:bold}
+.history{font-size:13px;color:#cbd5e1}
+small{color:#94a3b8}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>GÜNLÜK GÖREV DAĞITIMI</h1>
+<p class="subtitle">4 Personel – Amirlik ve 11 Blok</p>
+
+<div class="card">
+ <div class="day" id="day">1. GÜN</div>
+ <button class="mainbtn" onclick="assignTasks()">
+ GÖREVİ VER
+ </button>
+</div>
+
+<div id="results" style="display:none">
+
+<div class="card">
+<h2>1. AŞAMA – AMİRLİK YEMEKHANE</h2>
+<div id="first"></div>
+</div>
+
+<div class="card">
+<h2>2. AŞAMA – 11 BLOK GÖREVİ</h2>
+<div id="second"></div>
+</div>
+
+</div>
+
+<div class="card">
+<h2>GÖREV GEÇMİŞİ</h2>
+<div id="history" class="history">
+Henüz görev dağıtımı yapılmadı.
+</div>
+</div>
+
+<div class="card">
+<button class="reset" onclick="resetAll()">
+ TÜM GÖREV KAYITLARINI SIFIRLA
+</button>
+<small>Bu işlem günlük görev geçmişini de siler.</small>
+</div>
+
+</div>
+
+<script>
+const people = [
+ "Harun",
+ "Arda",
+ "Mustafa",
+ "Muhammet"
+];
+
+const cafeteriaRoles = [
+ "Amirlik mıntıka",
+ "Amirlik mıntıka",
+ "Amirlik çöpleri",
+ "El yıkama alanları"
+];
+
+const blockRoles = [
+ "Ön taraf – A,B,C,D,E (5 blok)",
+ "Ön taraf – F,G,H,İ,L,M (6 blok)",
+ "Arka taraf – A,B,C,D,E (5 blok)",
+ "Arka taraf – F,G,H,İ,L,M (6 blok)"
+];
+
+let state = JSON.parse(
+ localStorage.getItem("gorevSistemi")
+) || {
+ day:0,
+ history:[]
+};
+
+function save(){
+ localStorage.setItem(
+  "gorevSistemi",
+  JSON.stringify(state)
+ );
+}
+
+function makeAssignments(roles,day){
+ let assignments = [];
+
+ for(let i=0;i<4;i++){
+  let person = people[i];
+  let roleIndex = (i - (day % 4) + 4) % 4;
+
+  assignments.push({
+   name:person,
+   task:roles[roleIndex]
+  });
+ }
+
+ return assignments;
+}
+
+function showAssignments(elementId,assignments){
+ const element=document.getElementById(elementId);
+ element.innerHTML="";
+
+ assignments.forEach(item=>{
+  const div=document.createElement("div");
+  div.className="person";
+
+  const name=document.createElement("span");
+  name.className="name";
+  name.textContent=item.name;
+
+  const task=document.createElement("span");
+  task.className="task";
+  task.textContent=item.task;
+
+  div.appendChild(name);
+  div.appendChild(task);
+  element.appendChild(div);
+ });
+}
+
+function assignTasks(){
+ const day=state.day;
+
+ const first=makeAssignments(cafeteriaRoles,day);
+ const second=makeAssignments(blockRoles,day);
+
+ showAssignments("first",first);
+ showAssignments("second",second);
+
+ state.history.unshift({
+  day:day+1,
+  first:first,
+  second:second
+ });
+
+ state.day++;
+
+ save();
+ render();
+
+ document.getElementById("results").style.display="block";
+}
+
+function render(){
+ document.getElementById("day").textContent=
+  (state.day+1)+". GÜN HAZIR";
+
+ const history=document.getElementById("history");
+
+ if(state.history.length===0){
+  history.textContent="Henüz görev dağıtımı yapılmadı.";
+  return;
+ }
+
+ history.innerHTML="";
+
+ state.history.forEach(record=>{
+  const div=document.createElement("div");
+  div.className="card";
+
+  const title=document.createElement("b");
+  title.textContent=record.day+". GÜN";
+  div.appendChild(title);
+
+  record.first.forEach(item=>{
+   const p=document.createElement("p");
+   p.textContent=item.name+" – "+item.task;
+   div.appendChild(p);
+  });
+
+  const separator=document.createElement("hr");
+  div.appendChild(separator);
+
+  record.second.forEach(item=>{
+   const p=document.createElement("p");
+   p.textContent=item.name+" – "+item.task;
+   div.appendChild(p);
+  });
+
+  history.appendChild(div);
+ });
+}
+
+function resetAll(){
+ if(!confirm("Bütün görev geçmişi silinsin mi?"))return;
+
+ state={day:0,history:[]};
+ save();
+
+ document.getElementById("results").style.display="none";
+ render();
+}
+
+render();
+</script>
+</body>
+</html>
